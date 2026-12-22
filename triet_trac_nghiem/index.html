@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ôn tập Triết học Mác – Lênin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark">T</div>
+    <div>
+      <p class="eyebrow">GÓC ÔN TẬP</p>
+      <h1>Triết học Mác – Lênin</h1>
+    </div>
+    <span class="topbar-tag">TRẮC NGHIỆM</span>
+  </header>
+
+  <main class="page-wrap">
+    <section id="startScreen" class="panel start-panel">
+      <div class="intro-copy">
+        <span class="section-label">LUYỆN TẬP CÁ NHÂN</span>
+        <h2>Học từng câu, nhớ từng ý.</h2>
+        <p>Chọn bộ câu hỏi và số lượng câu muốn làm. Sau mỗi câu, web sẽ báo kết quả để bạn biết mình cần ôn lại phần nào.</p>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box"><strong>541</strong><span>Câu có đáp án</span></div>
+        <div class="stat-box"><strong>100</strong><span>Câu bổ sung</span></div>
+        <div class="stat-box"><strong>641</strong><span>Tổng câu hỏi</span></div>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Bộ câu hỏi</span>
+          <select id="sourceSelect">
+            <option value="main">Bộ chính – 541 câu (có đáp án)</option>
+            <option value="extra">Bộ bổ sung – 100 câu (chưa có đáp án)</option>
+            <option value="all">Cả hai bộ – 641 câu</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Số lượng câu</span>
+          <select id="countSelect">
+            <option value="10">10 câu</option>
+            <option value="20">20 câu</option>
+            <option value="50">50 câu</option>
+            <option value="all">Tất cả câu</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Thứ tự câu hỏi</span>
+          <select id="orderSelect">
+            <option value="sequence">Theo thứ tự tài liệu</option>
+            <option value="random">Trộn câu ngẫu nhiên</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="source-note">
+        <strong>Lưu ý về đáp án:</strong> Bộ chính lấy đáp án từ các lựa chọn được tô vàng trong tài liệu. Bộ bổ sung không có đánh dấu đáp án đúng, nên những câu này vẫn làm được nhưng không tính điểm.
+      </div>
+      <button id="startButton" class="primary-button">Bắt đầu làm bài <span aria-hidden="true">→</span></button>
+    </section>
+
+    <section id="quizScreen" class="panel quiz-panel hidden">
+      <div class="quiz-topline">
+        <span id="questionCounter" class="section-label">CÂU 1 / 10</span>
+        <span id="scoreCounter" class="score-pill">Đúng 0 câu</span>
+      </div>
+      <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+
+      <div class="question-meta">
+        <span id="sourceBadge" class="soft-badge">BỘ CHÍNH</span>
+        <span id="questionNumber" class="question-number">Câu 1</span>
+      </div>
+      <h2 id="questionText" class="question-text"></h2>
+      <div id="optionList" class="option-list"></div>
+      <div id="feedbackBox" class="feedback-box hidden" aria-live="polite"></div>
+
+      <div class="quiz-actions">
+        <button id="exitButton" class="text-button">Thoát bài</button>
+        <div class="action-right">
+          <button id="checkButton" class="primary-button" disabled>Kiểm tra đáp án</button>
+          <button id="nextButton" class="primary-button hidden">Câu tiếp theo →</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="resultScreen" class="panel result-panel hidden">
+      <span class="section-label">HOÀN THÀNH</span>
+      <h2>Kết quả luyện tập</h2>
+      <div class="result-score"><strong id="finalScore">0/0</strong><span>câu đúng trên số câu có đáp án</span></div>
+      <div class="result-grid">
+        <div class="result-tile"><strong id="correctCount">0</strong><span>Trả lời đúng</span></div>
+        <div class="result-tile"><strong id="wrongCount">0</strong><span>Trả lời sai</span></div>
+        <div class="result-tile"><strong id="ungradedCount">0</strong><span>Câu không có đáp án</span></div>
+      </div>
+      <p id="resultMessage" class="result-message"></p>
+      <div id="reviewList" class="review-list"></div>
+      <div class="result-actions">
+        <button id="restartButton" class="primary-button">Làm bài mới</button>
+      </div>
+    </section>
+
+    <footer class="page-footer">Nội dung câu hỏi được tổng hợp từ 2 tài liệu Triết học Mác – Lênin bạn đã gửi.</footer>
+  </main>
+
+  <script src="questions.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
