@@ -30,6 +30,18 @@
         <div class="stat-box"><strong>641</strong><span>Tổng câu hỏi</span></div>
       </div>
 
+      <section id="savedProgressPanel" class="saved-progress hidden" aria-live="polite">
+        <div class="saved-progress-copy">
+          <span class="section-label">TIẾN ĐỘ ĐÃ LƯU</span>
+          <strong id="savedProgressTitle">Bạn có một bài đang làm dở</strong>
+          <p id="savedProgressInfo"></p>
+        </div>
+        <div class="saved-progress-actions">
+          <button id="resumeButton" class="secondary-button">Tiếp tục làm bài →</button>
+          <button id="clearProgressButton" class="text-button">Xóa tiến độ</button>
+        </div>
+      </section>
+
       <div class="form-grid">
         <label class="field">
           <span>Bộ câu hỏi</span>
@@ -55,10 +67,16 @@
             <option value="random">Trộn câu ngẫu nhiên</option>
           </select>
         </label>
+        <label class="field">
+          <span>Bắt đầu từ câu số</span>
+          <input id="startNumber" type="number" min="1" max="641" value="1" inputmode="numeric">
+          <small id="startNumberHint" class="field-hint">Bạn có thể chọn câu muốn bắt đầu.</small>
+        </label>
       </div>
 
       <div class="source-note">
         <strong>Lưu ý về đáp án:</strong> Bộ chính lấy đáp án từ các lựa chọn được tô vàng trong tài liệu. Bộ bổ sung không có đánh dấu đáp án đúng, nên những câu này vẫn làm được nhưng không tính điểm.
+        <br><strong>Lưu tiến độ:</strong> Câu đang làm và đáp án đã chọn được tự động lưu trên trình duyệt này. Khi quay lại cùng website, bạn có thể tiếp tục bài cũ.
       </div>
       <button id="startButton" class="primary-button">Bắt đầu làm bài <span aria-hidden="true">→</span></button>
     </section>
@@ -67,6 +85,7 @@
       <div class="quiz-topline">
         <span id="questionCounter" class="section-label">CÂU 1 / 10</span>
         <span id="scoreCounter" class="score-pill">Đúng 0 câu</span>
+        <span id="saveStatus" class="save-status">Tự động lưu</span>
       </div>
       <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
 

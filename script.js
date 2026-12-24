@@ -2,6 +2,7 @@ let quizQuestions = [];
 let currentQuestionIndex = 0;
 let selectedAnswers = {};
 let gradedQuestions = {};
+const STORAGE_KEY = 'trietQuizProgress_v2';
 
 const startScreen = document.getElementById('startScreen');
 const quizScreen = document.getElementById('quizScreen');
@@ -10,6 +11,15 @@ const resultScreen = document.getElementById('resultScreen');
 const sourceSelect = document.getElementById('sourceSelect');
 const countSelect = document.getElementById('countSelect');
 const orderSelect = document.getElementById('orderSelect');
+const startNumberInput = document.getElementById('startNumber');
+const startNumberHint = document.getElementById('startNumberHint');
+
+const savedProgressPanel = document.getElementById('savedProgressPanel');
+const savedProgressTitle = document.getElementById('savedProgressTitle');
+const savedProgressInfo = document.getElementById('savedProgressInfo');
+const resumeButton = document.getElementById('resumeButton');
+const clearProgressButton = document.getElementById('clearProgressButton');
+const saveStatus = document.getElementById('saveStatus');
 
 const questionCounter = document.getElementById('questionCounter');
 const scoreCounter = document.getElementById('scoreCounter');
@@ -22,34 +32,79 @@ const feedbackBox = document.getElementById('feedbackBox');
 const checkButton = document.getElementById('checkButton');
 const nextButton = document.getElementById('nextButton');
 
-function startQuiz() {
-  const selectedSource = sourceSelect.value;
-  let questionList = [];
+function getQuestionRange(source) {
+  if (source === 'main') return { min: 1, max: 541 };
+  if (source === 'extra') return { min: 542, max: 641 };
+  return { min: 1, max: 641 };
+}
 
-  for (let i = 0; i < window.questionBank.length; i++) {
-    const question = window.questionBank[i];
+function updateStartNumberRange() {
+  const range = getQuestionRange(sourceSelect.value);
+  startNumberInput.min = range.min;
+  startNumberInput.max = range.max;
 
-    if (selectedSource === 'main' && question.source === 'Bộ chính') {
-      questionList.push(question);
-    }
-
-    if (selectedSource === 'extra' && question.source === 'Bộ bổ sung') {
-      questionList.push(question);
-    }
-
-    if (selectedSource === 'all') {
-      questionList.push(question);
-    }
+  const currentValue = Number(startNumberInput.value);
+  if (!currentValue || currentValue < range.min || currentValue > range.max) {
+    startNumberInput.value = range.min;
   }
 
-  if (orderSelect.value === 'random') {
-    questionList.sort(function () {
-      return Math.random() - 0.5;
-    });
+  startNumberHint.textContent = 'Bạn có thể bắt đầu từ câu ' + range.min + ' đến câu ' + range.max + '.';
+}
+
+function getQuestionsForSource(source) {
+  return window.questionBank.filter(function (question) {
+    if (source === 'main') return question.source === 'Bộ chính';
+    if (source === 'extra') return question.source === 'Bộ bổ sung';
+    return true;
+  });
+}
+
+function shuffleQuestions(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const randomIndex = Math.floor(Math.random() * (i + 1));
+    const temp = list[i];
+    list[i] = list[randomIndex];
+    list[randomIndex] = temp;
+  }
+  return list;
+}
+
+function startQuiz() {
+  const selectedSource = sourceSelect.value;
+  const range = getQuestionRange(selectedSource);
+  const startNumber = Number(startNumberInput.value);
+
+  if (!Number.isInteger(startNumber) || startNumber < range.min || startNumber > range.max) {
+    alert('Hãy nhập số câu từ ' + range.min + ' đến ' + range.max + '.');
+    startNumberInput.focus();
+    return;
+  }
+
+  let questionList = getQuestionsForSource(selectedSource);
+  const startIndex = questionList.findIndex(function (question) {
+    return question.number === startNumber;
+  });
+
+  if (startIndex === -1) {
+    alert('Không tìm thấy câu ' + startNumber + ' trong bộ câu hỏi đã chọn.');
+    return;
+  }
+
+  questionList = questionList.slice(startIndex);
+
+  if (orderSelect.value === 'random' && questionList.length > 1) {
+    const firstQuestion = questionList[0];
+    const remainingQuestions = shuffleQuestions(questionList.slice(1));
+    questionList = [firstQuestion].concat(remainingQuestions);
   }
 
   if (countSelect.value !== 'all') {
     questionList = questionList.slice(0, Number(countSelect.value));
+  }
+
+  if (questionList.length === 0) {
+    alert('Không có câu hỏi nào phù hợp với lựa chọn này.');
+    return;
   }
 
   quizQuestions = questionList;
@@ -81,8 +136,119 @@ function getScore() {
   return { correct: correct, graded: graded };
 }
 
+function saveProgress(completed) {
+  if (!quizQuestions.length) return;
+
+  const progress = {
+    source: sourceSelect.value,
+    count: countSelect.value,
+    order: orderSelect.value,
+    startNumber: Number(startNumberInput.value),
+    questionNumbers: quizQuestions.map(function (question) { return question.number; }),
+    currentQuestionIndex: currentQuestionIndex,
+    selectedAnswers: selectedAnswers,
+    gradedQuestions: gradedQuestions,
+    completed: completed === true,
+    updatedAt: new Date().toISOString()
+  };
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    if (saveStatus) saveStatus.textContent = 'Đã tự lưu tiến độ';
+  } catch (error) {
+    if (saveStatus) saveStatus.textContent = 'Không thể lưu trên trình duyệt này';
+  }
+}
+
+function readSavedProgress() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? JSON.parse(saved) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function renderSavedProgress() {
+  const saved = readSavedProgress();
+
+  if (!saved || !Array.isArray(saved.questionNumbers) || saved.questionNumbers.length === 0) {
+    savedProgressPanel.classList.add('hidden');
+    return;
+  }
+
+  const total = saved.questionNumbers.length;
+  const answered = Object.keys(saved.selectedAnswers || {}).length;
+  const currentNumber = saved.questionNumbers[Math.min(saved.currentQuestionIndex || 0, total - 1)];
+  const updated = saved.updatedAt ? new Date(saved.updatedAt) : null;
+  const timeText = updated && !Number.isNaN(updated.getTime())
+    ? updated.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
+    : '';
+
+  savedProgressPanel.classList.remove('hidden');
+
+  if (saved.completed) {
+    savedProgressTitle.textContent = 'Bài luyện tập gần nhất đã hoàn thành';
+    savedProgressInfo.textContent = 'Đã trả lời ' + answered + '/' + total + ' câu. Bạn có thể mở lại kết quả để xem các câu cần ôn. ' + (timeText ? 'Lưu lúc ' + timeText + '.' : '');
+    resumeButton.textContent = 'Xem kết quả gần nhất';
+  } else {
+    savedProgressTitle.textContent = 'Bạn có một bài đang làm dở';
+    savedProgressInfo.textContent = 'Đã chọn đáp án ' + answered + '/' + total + ' câu · Tiếp tục từ câu ' + currentNumber + '. ' + (timeText ? 'Lưu lúc ' + timeText + '.' : '');
+    resumeButton.textContent = 'Tiếp tục làm bài →';
+  }
+}
+
+function resumeQuiz() {
+  const saved = readSavedProgress();
+  if (!saved || !Array.isArray(saved.questionNumbers)) return;
+
+  const questionMap = new Map(window.questionBank.map(function (question) {
+    return [question.number, question];
+  }));
+
+  const restoredQuestions = saved.questionNumbers.map(function (number) {
+    return questionMap.get(number);
+  }).filter(Boolean);
+
+  if (restoredQuestions.length === 0) {
+    alert('Không tìm thấy dữ liệu câu hỏi đã lưu. Hãy bắt đầu bài mới.');
+    return;
+  }
+
+  quizQuestions = restoredQuestions;
+  currentQuestionIndex = Math.min(Math.max(Number(saved.currentQuestionIndex) || 0, 0), quizQuestions.length - 1);
+  selectedAnswers = saved.selectedAnswers || {};
+  gradedQuestions = saved.gradedQuestions || {};
+
+  sourceSelect.value = saved.source || 'all';
+  countSelect.value = saved.count || 'all';
+  orderSelect.value = saved.order || 'sequence';
+  startNumberInput.value = saved.startNumber || quizQuestions[0].number;
+  updateStartNumberRange();
+
+  startScreen.classList.add('hidden');
+  if (saved.completed) {
+    showResult();
+  } else {
+    resultScreen.classList.add('hidden');
+    quizScreen.classList.remove('hidden');
+    showQuestion();
+  }
+}
+
+function clearSavedProgress() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (error) {
+    // Trình duyệt có thể chặn localStorage; không cần làm gì thêm.
+  }
+  renderSavedProgress();
+}
+
 function showQuestion() {
   const question = quizQuestions[currentQuestionIndex];
+  if (!question) return;
+
   const selectedAnswer = selectedAnswers[question.number] || '';
   const isGraded = gradedQuestions[question.number] === true;
   const score = getScore();
@@ -144,6 +310,8 @@ function showQuestion() {
   checkButton.disabled = !selectedAnswer;
   nextButton.classList.toggle('hidden', !isGraded);
   nextButton.textContent = currentQuestionIndex === quizQuestions.length - 1 ? 'Xem kết quả →' : 'Câu tiếp theo →';
+
+  saveProgress(false);
 }
 
 function showFeedback(question, selectedAnswer) {
@@ -166,9 +334,7 @@ function showFeedback(question, selectedAnswer) {
 
 function checkAnswer() {
   const question = quizQuestions[currentQuestionIndex];
-  if (!selectedAnswers[question.number]) {
-    return;
-  }
+  if (!question || !selectedAnswers[question.number]) return;
 
   gradedQuestions[question.number] = true;
   showQuestion();
@@ -184,6 +350,7 @@ function nextQuestion() {
 }
 
 function showResult() {
+  saveProgress(true);
   const score = getScore();
   let wrong = 0;
   let ungraded = 0;
@@ -195,10 +362,10 @@ function showResult() {
 
     if (question.answer === null) {
       ungraded++;
-      reviewHtml += '<div class="review-item ungraded"><strong>Câu ' + question.number + ' · Chưa có đáp án trong tài liệu</strong><p>Bạn đã chọn: ' + selected + '</p></div>';
+      reviewHtml += '<div class="review-item ungraded"><strong>Câu ' + question.number + ' · Chưa có đáp án trong tài liệu</strong><p>Bạn đã chọn: ' + (selected || 'Chưa chọn') + '</p></div>';
     } else if (selected !== question.answer) {
       wrong++;
-      reviewHtml += '<div class="review-item wrong"><strong>Câu ' + question.number + '</strong><p>Bạn chọn: ' + selected + ' · Đáp án đúng: ' + question.answer + '</p><p>' + escapeHtml(question.question) + '</p></div>';
+      reviewHtml += '<div class="review-item wrong"><strong>Câu ' + question.number + '</strong><p>Bạn chọn: ' + (selected || 'Chưa chọn') + ' · Đáp án đúng: ' + question.answer + '</p><p>' + escapeHtml(question.question) + '</p></div>';
     }
   }
 
@@ -223,20 +390,34 @@ function showResult() {
 
   quizScreen.classList.add('hidden');
   resultScreen.classList.remove('hidden');
+  renderSavedProgress();
 }
 
 function escapeHtml(value) {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }
 
 function exitQuiz() {
+  if (quizQuestions.length && !resultScreen.classList.contains('hidden')) {
+    // Bài đã hoàn thành nên giữ nguyên kết quả đã lưu.
+  } else if (quizQuestions.length) {
+    saveProgress(false);
+  }
+
   quizScreen.classList.add('hidden');
   resultScreen.classList.add('hidden');
   startScreen.classList.remove('hidden');
+  renderSavedProgress();
 }
 
+sourceSelect.addEventListener('change', updateStartNumberRange);
 document.getElementById('startButton').addEventListener('click', startQuiz);
+resumeButton.addEventListener('click', resumeQuiz);
+clearProgressButton.addEventListener('click', clearSavedProgress);
 checkButton.addEventListener('click', checkAnswer);
 nextButton.addEventListener('click', nextQuestion);
 document.getElementById('exitButton').addEventListener('click', exitQuiz);
 document.getElementById('restartButton').addEventListener('click', exitQuiz);
+
+updateStartNumberRange();
+renderSavedProgress();
