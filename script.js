@@ -256,7 +256,7 @@ function showQuestion() {
   questionCounter.textContent = 'CÂU ' + (currentQuestionIndex + 1) + ' / ' + quizQuestions.length;
   scoreCounter.textContent = 'Đúng ' + score.correct + ' câu';
   progressBar.style.width = ((currentQuestionIndex + 1) / quizQuestions.length * 100) + '%';
-  sourceBadge.textContent = question.source === 'Bộ chính' ? 'BỘ CHÍNH · CÓ ĐÁP ÁN' : 'BỔ SUNG · CHƯA CÓ ĐÁP ÁN';
+  sourceBadge.textContent = question.source === 'Bộ chính' ? 'BỘ CHÍNH · CÓ ĐÁP ÁN' : 'BỔ SUNG · CÓ ĐÁP ÁN';
   questionNumber.textContent = 'Câu ' + question.number;
   questionText.textContent = question.question;
 
@@ -319,7 +319,7 @@ function showFeedback(question, selectedAnswer) {
 
   if (question.answer === null) {
     feedbackBox.classList.add('neutral');
-    feedbackBox.textContent = 'Tài liệu bổ sung chưa đánh dấu đáp án đúng. Câu này vẫn dùng để luyện tập nhưng không được tính điểm.';
+    feedbackBox.textContent = 'Câu này chưa có đáp án trong dữ liệu. Vui lòng kiểm tra lại bộ câu hỏi.';
     return;
   }
 
@@ -328,7 +328,7 @@ function showFeedback(question, selectedAnswer) {
     feedbackBox.textContent = 'Chính xác! Bạn đã chọn đáp án ' + question.answer + '.';
   } else {
     feedbackBox.classList.add('bad');
-    feedbackBox.textContent = 'Chưa chính xác. Đáp án đúng theo phần tô vàng trong tài liệu là ' + question.answer + '.';
+    feedbackBox.textContent = 'Chưa chính xác. Đáp án đúng theo lựa chọn in đậm trong tài liệu là ' + question.answer + '.';
   }
 }
 
@@ -376,9 +376,9 @@ function showResult() {
 
   const resultMessage = document.getElementById('resultMessage');
   if (score.graded === 0) {
-    resultMessage.textContent = 'Bài này chỉ gồm câu bổ sung chưa có đáp án đánh dấu, nên web không thể tính điểm. Bạn có thể dùng để tự ôn nội dung.';
+    resultMessage.textContent = 'Chưa có câu nào được kiểm tra. Hãy trả lời và nhấn ‘Kiểm tra đáp án’ để tính điểm.';
   } else {
-    resultMessage.textContent = 'Điểm được tính trên ' + score.graded + ' câu có đáp án trong tài liệu. Các câu bổ sung chưa có đáp án được tách riêng, không ảnh hưởng kết quả.';
+    resultMessage.textContent = 'Điểm được tính trên ' + score.graded + ' câu đã được kiểm tra. Đáp án của bộ bổ sung được lấy theo lựa chọn in đậm trong tài liệu Word.';
   }
 
   const reviewList = document.getElementById('reviewList');
